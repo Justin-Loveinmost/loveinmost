@@ -1,5 +1,3 @@
-const sgMail = require('@sendgrid/mail');
-
 const COUNSELOR_EMAIL = 'justin@loveinmost.org';
 
 const SECTIONS_KO = [
@@ -21,13 +19,13 @@ const SECTIONS_EN = [
   { num: '2', title: 'Counsellor Qualifications and Approach', body: 'The counsellor is a qualified professional, accredited under both Australian and Korean national standards. An integrative approach is used, incorporating psychological, relational, and spiritual insights as appropriate for the client. Quality of counselling is maintained through regular supervision and professional consultation when necessary.' },
   { num: '3', title: 'Expected Benefits and Limitations', body: 'Counselling may help with self-understanding, emotional regulation, and relationship restoration. However, results vary between individuals, and specific outcomes cannot be guaranteed.' },
   { num: '4', title: 'Emotional Reactions During Counselling', body: 'During sessions, past memories or emotions may surface, which can temporarily cause discomfort, sadness, anger, or anxiety. These are natural therapeutic responses, and the counsellor will guide the client in processing these emotions safely.' },
-  { num: '5', title: 'Confidentiality and Its Exceptions', body: 'All counselling sessions are strictly confidential and will not be shared with third parties without the client\'s consent. However, the counsellor is legally and ethically obligated to report to relevant authorities in the following cases: Clear risk of self-harm or harm to others / Suspected abuse of children, elderly individuals, or people with disabilities / Court orders or other legal requirements.' },
+  { num: '5', title: 'Confidentiality and Its Exceptions', body: "All counselling sessions are strictly confidential and will not be shared with third parties without the client's consent. However, the counsellor is legally and ethically obligated to report to relevant authorities in the following cases: Clear risk of self-harm or harm to others / Suspected abuse of children, elderly individuals, or people with disabilities / Court orders or other legal requirements." },
   { num: '6', title: 'Personal Information and Record Management', body: 'Personal information and counselling records are securely stored and will be retained for a minimum of seven (7) years in accordance with Australian law before safe disposal. Clients may request to access their records, though some restrictions may apply.' },
-  { num: '7', title: 'Consent for Session Recording', body: 'For the purpose of improving counselling quality, sessions may be recorded with the client\'s consent. Recordings are kept strictly confidential, securely stored, and will be safely deleted after counselling ends.' },
+  { num: '7', title: 'Consent for Session Recording', body: "For the purpose of improving counselling quality, sessions may be recorded with the client's consent. Recordings are kept strictly confidential, securely stored, and will be safely deleted after counselling ends." },
   { num: '8', title: 'Fees, Payment, and Cancellation Policy', body: 'Counselling fees vary by session type and will be provided in advance. All fees are subject to 10% GST. Payments can be made before or immediately after the session via card or bank transfer. Cancellations made within 24 hours of the scheduled session or failure to attend may incur a fee.' },
   { num: '9', title: 'Crisis and Emergency Policy', body: 'Counselling services are for non-emergency support. If there is any threat to life or an urgent crisis, please contact 000 (Emergency) or Lifeline (13 11 14) immediately.' },
   { num: '10', title: 'Counsellor Supervision and Professional Consultation', body: 'The counsellor regularly engages in professional supervision to maintain ethical and professional standards. Any client information used in supervision is de-identified, and personal information is never disclosed externally.' },
-  { num: '11', title: 'Withdrawal of Consent and Termination of Counselling', body: 'Clients have the right to withdraw from counselling or terminate sessions at any time. The counsellor will respect the client\'s decision and may provide appropriate referrals if needed.' },
+  { num: '11', title: 'Withdrawal of Consent and Termination of Counselling', body: "Clients have the right to withdraw from counselling or terminate sessions at any time. The counsellor will respect the client's decision and may provide appropriate referrals if needed." },
 ];
 
 function buildSectionsHtml(sections) {
@@ -57,13 +55,11 @@ exports.handler = async (event) => {
     return { statusCode: 400, body: JSON.stringify({ ok: false, error: 'Invalid JSON' }) };
   }
 
-  const apiKey = process.env.SENDGRID_API_KEY;
+  const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
-    console.error('SENDGRID_API_KEY not set');
+    console.error('RESEND_API_KEY not set');
     return { statusCode: 500, body: JSON.stringify({ ok: false, error: 'Email service not configured' }) };
   }
-
-  sgMail.setApiKey(apiKey);
 
   const { formName, name, consent_date, signature } = data;
   const isKo = formName === 'consent-ko';
@@ -80,78 +76,73 @@ exports.handler = async (event) => {
     <div style="font-family: sans-serif; max-width: 640px; margin: 0 auto; padding: 24px;">
       <h2 style="color: #2a4d68; margin-bottom: 4px;">상담 치료 동의서 제출</h2>
       <p style="color: #6b7280; font-size: 13px; margin-bottom: 20px;">아래 내용을 읽고 서명하여 제출되었습니다.</p>
-
       <table style="width:100%; border-collapse:collapse; margin-bottom:24px;">
         <tr><td style="padding:8px; border:1px solid #e2ddd8; font-weight:600; background:#f7f5f2; width:140px;">내담자 이름</td><td style="padding:8px; border:1px solid #e2ddd8;">${name}</td></tr>
         <tr><td style="padding:8px; border:1px solid #e2ddd8; font-weight:600; background:#f7f5f2;">동의 날짜</td><td style="padding:8px; border:1px solid #e2ddd8;">${consent_date}</td></tr>
         <tr><td style="padding:8px; border:1px solid #e2ddd8; font-weight:600; background:#f7f5f2;">양식</td><td style="padding:8px; border:1px solid #e2ddd8;">한국어</td></tr>
       </table>
-
       <h3 style="color:#2a4d68; border-bottom:2px solid #7db8a4; padding-bottom:6px; margin-bottom:0;">동의서 본문</h3>
-      <table style="width:100%; border-collapse:collapse; margin-bottom:24px;">
-        ${sectionsHtml}
-      </table>
-
-      ${sigBase64 ? `
-      <h3 style="color:#2a4d68; border-bottom:2px solid #7db8a4; padding-bottom:6px;">내담자 서명</h3>
-      <div style="margin-bottom:24px;">
-        <img src="cid:signature" style="border:1px solid #e2ddd8; border-radius:8px; max-width:100%;"/>
-      </div>` : ''}
-
+      <table style="width:100%; border-collapse:collapse; margin-bottom:24px;">${sectionsHtml}</table>
+      ${sigBase64 ? `<h3 style="color:#2a4d68; border-bottom:2px solid #7db8a4; padding-bottom:6px;">내담자 서명</h3><div style="margin-bottom:24px;"><img src="cid:signature" style="border:1px solid #e2ddd8; border-radius:8px; max-width:100%;"/></div>` : ''}
       <p style="font-size:12px; color:#6b7280; border-top:1px solid #e2ddd8; padding-top:12px;">Love Inmost — Life Coaching &amp; Counselling</p>
     </div>
   ` : `
     <div style="font-family: sans-serif; max-width: 640px; margin: 0 auto; padding: 24px;">
       <h2 style="color: #2a4d68; margin-bottom: 4px;">Counselling Consent Form Submitted</h2>
       <p style="color: #6b7280; font-size: 13px; margin-bottom: 20px;">The client has read and signed the consent form below.</p>
-
       <table style="width:100%; border-collapse:collapse; margin-bottom:24px;">
         <tr><td style="padding:8px; border:1px solid #e2ddd8; font-weight:600; background:#f7f5f2; width:140px;">Client Name</td><td style="padding:8px; border:1px solid #e2ddd8;">${name}</td></tr>
         <tr><td style="padding:8px; border:1px solid #e2ddd8; font-weight:600; background:#f7f5f2;">Consent Date</td><td style="padding:8px; border:1px solid #e2ddd8;">${consent_date}</td></tr>
         <tr><td style="padding:8px; border:1px solid #e2ddd8; font-weight:600; background:#f7f5f2;">Form</td><td style="padding:8px; border:1px solid #e2ddd8;">English</td></tr>
       </table>
-
       <h3 style="color:#2a4d68; border-bottom:2px solid #7db8a4; padding-bottom:6px; margin-bottom:0;">Consent Form Content</h3>
-      <table style="width:100%; border-collapse:collapse; margin-bottom:24px;">
-        ${sectionsHtml}
-      </table>
-
-      ${sigBase64 ? `
-      <h3 style="color:#2a4d68; border-bottom:2px solid #7db8a4; padding-bottom:6px;">Client Signature</h3>
-      <div style="margin-bottom:24px;">
-        <img src="cid:signature" style="border:1px solid #e2ddd8; border-radius:8px; max-width:100%;"/>
-      </div>` : ''}
-
+      <table style="width:100%; border-collapse:collapse; margin-bottom:24px;">${sectionsHtml}</table>
+      ${sigBase64 ? `<h3 style="color:#2a4d68; border-bottom:2px solid #7db8a4; padding-bottom:6px;">Client Signature</h3><div style="margin-bottom:24px;"><img src="cid:signature" style="border:1px solid #e2ddd8; border-radius:8px; max-width:100%;"/></div>` : ''}
       <p style="font-size:12px; color:#6b7280; border-top:1px solid #e2ddd8; padding-top:12px;">Love Inmost — Life Coaching &amp; Counselling</p>
     </div>
   `;
 
-  const msg = {
-    to: COUNSELOR_EMAIL,
-    from: { email: COUNSELOR_EMAIL, name: 'Love Inmost Consent' },
+  const payload = {
+    from: `Love Inmost Consent <noreply@loveinmost.org>`,
+    to: [COUNSELOR_EMAIL],
     subject,
     html: htmlBody,
   };
 
   if (sigBase64) {
-    msg.attachments = [{
-      content: sigBase64,
+    payload.attachments = [{
       filename: 'signature.png',
-      type: 'image/png',
-      disposition: 'inline',
-      content_id: 'signature',
+      content: sigBase64,
     }];
   }
 
   try {
-    await sgMail.send(msg);
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) {
+      const errBody = await res.text();
+      console.error('Resend error:', res.status, errBody);
+      return {
+        statusCode: 500,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ok: false, error: 'Email send failed' }),
+      };
+    }
+
     return {
       statusCode: 200,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ok: true }),
     };
   } catch (err) {
-    console.error('SendGrid error:', JSON.stringify(err?.response?.body || err.message));
+    console.error('Fetch error:', err.message);
     return {
       statusCode: 500,
       headers: { 'Content-Type': 'application/json' },

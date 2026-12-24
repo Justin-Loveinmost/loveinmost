@@ -50,7 +50,7 @@ exports.handler = async (event) => {
       locale: lang,
       custom_text: { submit: { message: CANCELLATION_NOTICE[lang] } },
       metadata: { service },
-      integration_identifier: 'loveinmost_web_qkzvtrmb',
+      integration_identifier: 'hosted_web_0001',
       success_url: `${siteUrl}/payment-success/`,
       cancel_url: `${siteUrl}/#fees`,
     });

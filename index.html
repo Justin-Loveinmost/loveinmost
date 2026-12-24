@@ -752,6 +752,14 @@
       border-top: 1px solid var(--light);
     }
 
+    .fee-pay { margin-top: 32px; padding: 28px 32px; background: var(--white); border: 1.5px solid var(--light); border-radius: var(--radius); }
+    .fee-pay-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 16px; }
+    .fee-pay-btn { padding: 14px 18px; border: 1.5px solid var(--accent); border-radius: 12px; background: var(--white); color: var(--primary); font: inherit; font-size: 0.9rem; text-align: left; cursor: pointer; transition: all var(--transition); }
+    .fee-pay-btn:hover, .fee-pay-btn:focus-visible { background: var(--bg2); }
+    .fee-pay-btn:disabled { opacity: 0.6; cursor: wait; }
+    .fee-pay-btn strong { display: block; color: var(--text); }
+    .fee-pay-error { color: #b3261e; font-size: 0.875rem; margin-top: 12px; }
+
     /* =====================================================
        COUNSELLING INFO
     ===================================================== */
@@ -1665,6 +1673,22 @@
       </div>
     </div>
 
+    <!-- 온라인 결제 (Stripe): shown only once payments are configured -->
+    <div class="fee-pay" id="online-payment" hidden>
+      <div class="fee-bank-title ko">온라인 카드 결제</div>
+      <div class="fee-bank-title en">Pay Online</div>
+      <p class="fee-note ko" style="margin-top:0">예약이 확정된 후 해당 상담을 선택해 주세요. Stripe 보안 결제 페이지로 이동하며, GST 포함 총액은 결제 전에 표시됩니다.</p>
+      <p class="fee-note en" style="margin-top:0">Once your booking is confirmed, choose your session. You will be taken to Stripe's secure checkout, which shows the total including GST before you pay.</p>
+      <div class="fee-pay-options">
+        <button type="button" class="fee-pay-btn" data-service="individual_first"><span class="ko">개인 상담 · 최초 1회기</span><span class="en">Individual · First session</span><strong>$100 + GST</strong></button>
+        <button type="button" class="fee-pay-btn" data-service="individual_followup"><span class="ko">개인 상담 · 2회기부터</span><span class="en">Individual · From 2nd session</span><strong>$80 + GST</strong></button>
+        <button type="button" class="fee-pay-btn" data-service="couples_first"><span class="ko">부부/커플 상담 · 최초 1회기</span><span class="en">Couples · First session</span><strong>$150 + GST</strong></button>
+        <button type="button" class="fee-pay-btn" data-service="couples_followup"><span class="ko">부부/커플 상담 · 2회기부터</span><span class="en">Couples · From 2nd session</span><strong>$120 + GST</strong></button>
+        <button type="button" class="fee-pay-btn" data-service="prepare_enrich"><span class="ko">PREPARE/ENRICH 검사 + 해석 상담</span><span class="en">PREPARE/ENRICH + debrief</span><strong>$150 + GST</strong></button>
+      </div>
+      <p class="fee-pay-error" role="alert" hidden><span class="ko">결제 페이지를 열 수 없습니다. 잠시 후 다시 시도하시거나 계좌 이체를 이용해 주세요.</span><span class="en">We couldn't open the payment page. Please try again shortly or pay by bank transfer.</span></p>
+    </div>
+
     <!-- 계좌 이체 -->
     <div class="fee-bank fade-in fade-in-delay-4">
       <div class="fee-bank-title ko">은행 계좌 이체 정보</div>
@@ -2350,6 +2374,38 @@
       alert('제출 중 오류가 발생했습니다. 다시 시도해 주세요.\nThere was an error. Please try again.');
     });
   });
+
+  /* ── Online Payment (Stripe Checkout) ── */
+  const paySection = document.getElementById('online-payment');
+  const payButtons = paySection.querySelectorAll('.fee-pay-btn');
+  const payError = paySection.querySelector('.fee-pay-error');
+  const PAY_ENDPOINT = '/.netlify/functions/create-checkout-session';
+
+  fetch(PAY_ENDPOINT)
+    .then(res => res.json())
+    .then(({ enabled }) => { paySection.hidden = !enabled; })
+    .catch(() => {});
+
+  payButtons.forEach(btn => btn.addEventListener('click', async () => {
+    payError.hidden = true;
+    payButtons.forEach(b => { b.disabled = true; });
+    try {
+      const res = await fetch(PAY_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ service: btn.dataset.service, lang: html.lang })
+      });
+      if (!res.ok) throw new Error('Checkout failed: ' + res.status);
+      window.location.href = (await res.json()).url;
+    } catch (error) {
+      console.error(error);
+      payError.hidden = false;
+      payButtons.forEach(b => { b.disabled = false; });
+    }
+  }));
+
+  // Re-enable the buttons if the visitor comes back with the browser's back button
+  window.addEventListener('pageshow', () => payButtons.forEach(b => { b.disabled = false; }));
 </script>
 
 </body>

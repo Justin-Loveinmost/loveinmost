@@ -2,6 +2,13 @@
   "name": "loveinmost",
   "version": "1.0.0",
   "dependencies": {
-    "@sendgrid/mail": "^8.1.0"
+    "@sendgrid/mail": "^8.1.0",
+    "stripe": "^23.4.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.js"
   }
 }

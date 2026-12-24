@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Creates the Love Inmost products and prices in Stripe, then checks GST setup.
+// Creates the Love Inmost products and prices in Stripe, limits payment methods
+// to cards, then checks GST setup.
 // Safe to run again: existing prices are kept, changed amounts are replaced.
 //
 //   STRIPE_SECRET_KEY=... node scripts/stripe-setup.js --tax-code txcd_XXXXXXXX
@@ -35,6 +36,24 @@ function createPrice(stripe, product, lookup_key, unit_amount) {
   return stripe.prices.create({
     product, lookup_key, unit_amount, currency: CURRENCY, tax_behavior: 'exclusive', transfer_lookup_key: true,
   });
+}
+
+// Apple Pay and Google Pay are cards in a phone wallet, so their settings are left alone.
+const CARD_METHODS = new Set(['card', 'apple_pay', 'google_pay']);
+
+// Changes the account's default settings, which cover both Checkout and invoices.
+async function ensureCardOnly(stripe) {
+  const configs = await stripe.paymentMethodConfigurations.list({ limit: 100 });
+  const config = configs.data.find((c) => c.is_default && !c.application);
+  if (!config) throw new Error('No default payment method settings found.');
+
+  const turnOff = Object.keys(config).filter(
+    (method) => config[method]?.display_preference?.value === 'on' && !CARD_METHODS.has(method),
+  );
+  const changes = Object.fromEntries(turnOff.map((method) => [method, { display_preference: { preference: 'off' } }]));
+  if (config.card?.display_preference?.value !== 'on') changes.card = { display_preference: { preference: 'on' } };
+  if (Object.keys(changes).length) await stripe.paymentMethodConfigurations.update(config.id, changes);
+  console.log(turnOff.length ? `  turned off: ${turnOff.join(', ')}` : '  already cards only');
 }
 
 async function checkGst(stripe, taxCode, live) {
@@ -77,6 +96,8 @@ async function main() {
   const stripe = getStripe();
   console.log(`Products and prices (${live ? 'LIVE' : 'test'}):`);
   for (const service of Object.keys(CATALOG)) await ensurePrice(stripe, service, taxCode);
+  console.log('Payment methods:');
+  await ensureCardOnly(stripe);
   console.log('GST check:');
   if (!(await checkGst(stripe, taxCode, live))) process.exitCode = 1;
 }
